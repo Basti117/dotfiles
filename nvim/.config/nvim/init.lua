@@ -699,13 +699,14 @@ require("lazy").setup({
 			local servers = {
 				-- clangd = {},
 				gopls = {},
-				pyright = {},
 				zls = {
-					cmd = { "/snap/bin/zls" },
+					cmd = { "/home/basdi/.zvm/bin/zls" },
+					filetypes = { "zig" },
 					settings = {
 						zls = {
 							semantic_tokens = "partial",
-							zig_exe_path = "/snap/bin/zig",
+							zig_exe_path = "/home/basdi/.zvm/bin/zig",
+							zig_lib_path = "/home/basdi/.zvm/master/lib",
 						},
 					},
 				},
@@ -751,8 +752,44 @@ require("lazy").setup({
 			local ensure_installed = vim.tbl_keys(servers or {})
 			vim.list_extend(ensure_installed, {
 				"stylua", -- Used to format Lua code
+				"ruff",
 			})
 			require("mason-tool-installer").setup({ ensure_installed = ensure_installed })
+			local lspconfig = require("lspconfig")
+			lspconfig.pyright.setup({
+				cmd = "/home/basdi/.local/bin/pyright",
+				filetypes = { "py" },
+				settings = {
+					python = {
+						analysis = {
+							ignore = { "*" },
+						},
+					},
+					pyright = {
+						autoImportCompletions = true,
+						autoSearchPaths = true,
+						useLibraryCodeForTypes = true,
+						diagnosticMode = "workspace",
+						disableOrganizeImports = true,
+					},
+				},
+			})
+			lspconfig.ruff.setup({
+				cmd = "/home/basdi/.local/bin/ruff",
+				filetypes = { "py" },
+				init_options = {
+					settings = {
+						args = {},
+					},
+				},
+			})
+
+			vim.api.nvim_create_autocmd("BufWritePre", {
+				pattern = "*.py",
+				callback = function()
+					vim.lsp.buf.formatting_sync()
+				end,
+			})
 
 			require("mason-lspconfig").setup({
 				ensure_installed = {}, -- explicitly set to an empty table (Kickstart populates installs via mason-tool-installer)
@@ -765,7 +802,7 @@ require("lazy").setup({
 						-- by the server configuration above. Useful when disabling
 						-- certain features of an LSP (for example, turning off formatting for ts_ls)
 						server.capabilities = vim.tbl_deep_extend("force", {}, capabilities, server.capabilities or {})
-						require("lspconfig")[server_name].setup(server)
+						lspconfig[server_name].setup(server)
 					end,
 				},
 			})
