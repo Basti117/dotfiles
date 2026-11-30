@@ -4,7 +4,7 @@ return {
 		{ "mason-org/mason.nvim", opts = {} },
 		"mason-org/mason-lspconfig.nvim",
 		"WhoIsSethDaniel/mason-tool-installer.nvim",
-		{ "j-hui/fidget.nvim", opts = {} },
+		{ "j-hui/fidget.nvim",    opts = {} },
 		"saghen/blink.cmp",
 	},
 	config = function()
@@ -23,7 +23,8 @@ return {
 				map("grd", require("telescope.builtin").lsp_definitions, "[G]oto [D]efinition")
 				map("grD", vim.lsp.buf.declaration, "[G]oto [D]eclaration")
 				map("gO", require("telescope.builtin").lsp_document_symbols, "Open Document Symbols")
-				map("gW", require("telescope.builtin").lsp_dynamic_workspace_symbols, "Open Workspace Symbols")
+				map("gW", require("telescope.builtin").lsp_dynamic_workspace_symbols,
+					"Open Workspace Symbols")
 				map("grt", require("telescope.builtin").lsp_type_definitions, "[G]oto [T]ype Definition")
 
 				-- This function resolves a difference between neovim nightly (version 0.11) and stable (version 0.10)
@@ -40,14 +41,15 @@ return {
 				end
 				local client = vim.lsp.get_client_by_id(event.data.client_id)
 				if
-					client
-					and client_supports_method(
-						client,
-						vim.lsp.protocol.Methods.textDocument_documentHighlight,
-						event.buf
-					)
+				    client
+				    and client_supports_method(
+					    client,
+					    vim.lsp.protocol.Methods.textDocument_documentHighlight,
+					    event.buf
+				    )
 				then
-					local highlight_augroup = vim.api.nvim_create_augroup("kickstart-lsp-highlight", { clear = false })
+					local highlight_augroup = vim.api.nvim_create_augroup("kickstart-lsp-highlight",
+						{ clear = false })
 					vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
 						buffer = event.buf,
 						group = highlight_augroup,
@@ -61,19 +63,27 @@ return {
 					})
 
 					vim.api.nvim_create_autocmd("LspDetach", {
-						group = vim.api.nvim_create_augroup("kickstart-lsp-detach", { clear = true }),
+						group = vim.api.nvim_create_augroup("kickstart-lsp-detach",
+							{ clear = true }),
 						callback = function(event2)
 							vim.lsp.buf.clear_references()
-							vim.api.nvim_clear_autocmds({ group = "kickstart-lsp-highlight", buffer = event2.buf })
+							vim.api.nvim_clear_autocmds({
+								group = "kickstart-lsp-highlight",
+								buffer =
+								    event2.buf
+							})
 						end,
 					})
 				end
 				if
-					client
-					and client_supports_method(client, vim.lsp.protocol.Methods.textDocument_inlayHint, event.buf)
+				    client
+				    and client_supports_method(client, vim.lsp.protocol.Methods.textDocument_inlayHint, event.buf)
 				then
 					map("<leader>th", function()
-						vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = event.buf }))
+						vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({
+							bufnr =
+							    event.buf
+						}))
 					end, "[T]oggle Inlay [H]ints")
 				end
 			end,
@@ -105,16 +115,25 @@ return {
 			},
 		})
 		local capabilities = require("blink.cmp").get_lsp_capabilities()
+		vim.filetype.add({
+			extension = {
+				gotmpl = "gotmpl",
+				tmpl = "gotmpl",
+			},
+		})
 		local servers = {
-			gopls = {},
+			gopls = {
+				filetypes = { "go", "gomod", "gowork", "gotmpl" }
+			},
 			zls = {
-				cmd = { "/home/basdi/.zvm/bin/zls" },
+				cmd = { "/home/basti/.local/share/mise/installs/zls/latest/zls" },
 				filetypes = { "zig" },
 				settings = {
 					zls = {
 						semantic_tokens = "partial",
-						zig_exe_path = "/home/basdi/.zvm/bin/zig",
-						zig_lib_path = "/home/basdi/.zvm/master/lib",
+						zig_exe_path =
+						"/home/basti/.local/share/mise/installs/zig/latest/bin/zig",
+						zig_lib_path = "/home/basti/.local/share/mise/installs/zig/latest/lib",
 					},
 				},
 			},
@@ -130,14 +149,15 @@ return {
 		}
 		local ensure_installed = vim.tbl_keys(servers or {})
 		vim.list_extend(ensure_installed, {
-			"stylua", -- Used to format Lua code
+			"stylua",
 			"ruff",
 			"pyright",
 		})
-		require("mason-tool-installer").setup({ ensure_installed = ensure_installed })
-		local lspconfig = require("lspconfig")
-		lspconfig.pyright.setup({
-			filetypes = { "py" },
+		require("mason").setup()
+		require("mason-tool-installer").setup({ ensure_installed = ensure_installed, run_on_start = true })
+
+		vim.lsp.config("pyright", {
+			filetypes = { "python" },
 			settings = {
 				python = {
 					analysis = {
@@ -153,8 +173,8 @@ return {
 				},
 			},
 		})
-		lspconfig.ruff.setup({
-			filetypes = { "py" },
+		vim.lsp.config("ruff", {
+			filetypes = { "python" },
 			init_options = {
 				settings = {
 					args = {},
@@ -162,19 +182,19 @@ return {
 			},
 		})
 
+		vim.lsp.config("*", {
+			capabilities = capabilities,
+		})
+
+		for server_name, server_opts in pairs(servers) do
+			vim.lsp.config(server_name, server_opts)
+		end
+
 		require("mason-lspconfig").setup({
-			ensure_installed = {}, -- explicitly set to an empty table (Kickstart populates installs via mason-tool-installer)
+			ensure_installed = {},
 			automatic_installation = false,
-			automatic_enable = true,
-			handlers = {
-				function(server_name)
-					local server = servers[server_name] or {}
-					-- This handles overriding only values explicitly passed
-					-- by the server configuration above. Useful when disabling
-					-- certain features of an LSP (for example, turning off formatting for ts_ls)
-					server.capabilities = vim.tbl_deep_extend("force", {}, capabilities, server.capabilities or {})
-					lspconfig[server_name].setup(server)
-				end,
+			automatic_enable = {
+				exclude = { "stylua" },
 			},
 		})
 	end,

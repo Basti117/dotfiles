@@ -14,16 +14,25 @@ local rtp = vim.opt.rtp
 rtp:prepend(lazypath)
 
 require("lazy").setup({
-	{ import = "plugins.guess-indent" },
-	{ import = "plugins.catppuccin" },
-	{ import = "plugins.gitsigns" },
-	{ import = "plugins.which-key" },
-	{ import = "plugins.telescope" },
-	{ import = "plugins.lazydev" },
-	{ import = "plugins.nvim-lspconfig" },
-	{ import = "plugins.conform" },
+	{
+    "LazyVim/LazyVim",
+    import = "lazyvim.plugins"
+  },
+	{ import = "plugins.autopairs" },
 	{ import = "plugins.blink" },
-	{ import = "plugins.todo-comments" },
-	{ import = "plugins.mini" },
+	{ import = "plugins.debug" },
+	{ import = "plugins.gitsigns" },
+	{ import = "plugins.guess-indent" },
+	{ import = "plugins.indent_line" },
+	{ import = "plugins.lazydev" },
+	{ import = "plugins.neo-tree" },
+	{ import = "plugins.nvim-lspconfig" },
 	{ import = "plugins.nvim-treesitter" },
+	{ import = "plugins.lint" },
+	{ import = "plugins.conform" },
+	{ import = "plugins.mini" },
+	{ import = "plugins.telescope" },
+	{ import = "plugins.theme" },
+	{ import = "plugins.todo-comments" },
+	{ import = "plugins.which-key" },
 })

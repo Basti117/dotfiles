@@ -1,0 +1,1 @@
+/home/basti/.local/state/omarchy/current/theme/neovim.lua
